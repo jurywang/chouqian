@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>九九每日抽签</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", "宋体", sans-serif;
+        }
+
+        /* 全局玄幻紫色渐变背景，调整布局让底部固定 */
+        body {
+            background: linear-gradient(135deg, #2d0b5e 0%, #6a29a8 50%, #9d50bb 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            overflow: hidden;
+            position: relative;
+            padding-bottom: 30px; /* 给底部小字留空间 */
+        }
+
+        /* 灵气粒子样式 */
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            animation: float 8s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* 主标题样式 */
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+            z-index: 2;
+        }
+
+        /* 浏览量样式 - 玄幻风小标识 */
+        .view-count {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1rem;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700, 0 0 15px #ffb90f;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        /* 剩余次数提示 */
+        .remaining {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            z-index: 2;
+            color: #e0c3ff;
+        }
+
+        /* 水晶球容器 */
+        .crystal-ball-container {
+            position: relative;
+            margin-bottom: 40px;
+            z-index: 2;
+        }
+
+        /* 炫酷水晶球样式 */
+        .crystal-ball {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            /* 默认玄幻紫渐变 */
+            background: radial-gradient(circle at 30% 30%, #9d50bb, #6a29a8);
+            box-shadow: 
+                0 0 50px rgba(255, 255, 255, 0.5),
+                inset 0 0 40px rgba(255, 215, 0, 0.3),
+                0 0 80px rgba(138, 43, 226, 0.8);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.5s ease;
+            border: 8px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* 水晶球内星星特效 */
+        .crystal-ball::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: 
+                radial-gradient(circle at 20% 20%, #fff 1px, transparent 2px),
+                radial-gradient(circle at 70% 30%, #fff 1px, transparent 2px),
+                radial-gradient(circle at 40% 80%, #fff 1px, transparent 2px),
+                radial-gradient(circle at 80% 70%, #fff 1px, transparent 2px),
+                radial-gradient(circle at 50% 50%, #fff 2px, transparent 3px);
+            animation: twinkle 3s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* 水晶球内提示文字 */
+        .ball-text {
+            font-size: 1.5rem;
+            text-align: center;
+            z-index: 3;
+            text-shadow: 0 0 10px #fff;
+        }
+
+        /* 签文展示区域 */
+        .result {
+            width: 80%;
+            max-width: 600px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            display: none;
+            z-index: 2;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* 签等级样式 */
+        .sign-level {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* 星级样式 */
+        .sign-stars {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        /* 上上签金色样式 */
+        .top-sign {
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700;
+        }
+
+        /* 上签粉红样式 */
+        .upper-sign {
+            color: #ff69b4;
+            text-shadow: 0 0 10px #ff69b4, 0 0 20px #ff69b4;
+        }
+
+        /* 中上签紫色样式 */
+        .middle-upper {
+            color: #c99eff;
+            text-shadow: 0 0 10px #c99eff, 0 0 20px #c99eff;
+        }
+
+        /* 中签深紫样式 */
+        .middle-sign {
+            color: #9370db;
+            text-shadow: 0 0 10px #9370db, 0 0 20px #9370db;
+        }
+
+        /* 下签蓝紫样式 */
+        .lower-sign {
+            color: #8a2be2;
+            text-shadow: 0 0 10px #8a2be2, 0 0 20px #8a2be2;
+        }
+
+        /* 下下签灰色样式 */
+        .bottom-sign {
+            color: #cccccc;
+            text-shadow: none;
+        }
+
+        /* 签文内容 */
+        .sign-content {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        /* 解签文字 */
+        .sign-explain {
+            font-size: 1.2rem;
+            color: #f0e6ff;
+            line-height: 1.6;
+        }
+
+        /* 重置按钮 */
+        .reset-btn {
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: linear-gradient(90deg, #8a2be2, #9d50bb);
+            border: none;
+            border-radius: 30px;
+            color: #fff;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(138, 43, 226, 0.4);
+            z-index: 2;
+            display: none;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(138, 43, 226, 0.6);
+        }
+
+        /* 禁用状态 */
+        .disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .disabled:hover {
+            transform: none;
+            box-shadow: 0 5px 15px rgba(138, 43, 226, 0.4);
+        }
+
+        /* 底部解释权小字 - 浅灰色、淡色、居中 */
+        .copyright {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #999999; /* 浅灰色，淡色效果 */
+            z-index: 2;
+            letter-spacing: 1px;
+        }
+
+        /* 适配移动端 */
+        @media (max-width: 768px) {
+            .view-count {
+                top: 10px;
+                right: 10px;
+                font-size: 0.9rem;
+                padding: 4px 8px;
+            }
+            h1 {
+                font-size: 2.5rem;
+            }
+            .crystal-ball {
+                width: 250px;
+                height: 250px;
+            }
+            .copyright {
+                font-size: 0.8rem;
+                bottom: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 浏览量统计 - 右上角 -->
+    <div class="view-count">总浏览量：<span id="viewNum">0</span></div>
+
+    <!-- 主标题 -->
+    <h1>九九每日抽签</h1>
+
+    <!-- 剩余抽签次数 -->
+    <div class="remaining">今日剩余抽签次数：<span id="count">3</span>次</div>
+
+    <!-- 水晶球 -->
+    <div class="crystal-ball-container">
+        <div class="crystal-ball" id="crystalBall">
+            <div class="ball-text">点击水晶球抽签</div>
+        </div>
+    </div>
+
+    <!-- 签文结果 -->
+    <div class="result" id="result">
+        <div class="sign-level" id="signLevel"></div>
+        <div class="sign-stars" id="signStars"></div>
+        <div class="sign-content" id="signContent"></div>
+        <div class="sign-explain" id="signExplain"></div>
+    </div>
+
+    <!-- 重置按钮 -->
+    <button class="reset-btn" id="resetBtn">重置今日抽签次数</button>
+
+    <!-- 底部最下方 - 解释权小字 -->
+    <div class="copyright">解释权归juju所有</div>
+
+    <script>
+        // ========== 浏览量统计核心逻辑 ==========
+        let viewCount = localStorage.getItem('pageView') ? parseInt(localStorage.getItem('pageView')) : 0;
+        viewCount++;
+        localStorage.setItem('pageView', viewCount);
+        document.getElementById('viewNum').textContent = viewCount;
+
+        // ========== 抽签次数逻辑 ==========
+        let drawCount = localStorage.getItem('drawCount') ? parseInt(localStorage.getItem('drawCount')) : 3;
+        const today = new Date().toLocaleDateString();
+        const lastDrawDate = localStorage.getItem('lastDrawDate');
+
+        if (lastDrawDate !== today) {
+            drawCount = 3;
+            localStorage.setItem('drawCount', 3);
+            localStorage.setItem('lastDrawDate', today);
+        }
+        document.getElementById('count').textContent = drawCount;
+
+        // ========== 签文数据（概率+配色+星级） ==========
+        const signData = [
+            {
+                level: "上上签",
+                className: "top-sign",
+                probability: 10,
+                stars: "⭐⭐⭐⭐⭐⭐",
+                content: "紫气东来，吉星高照，所求皆如愿，所行皆坦途。",
+                explain: "此签主大吉，近期会有贵人相助，事业财运双丰收，感情顺遂，健康无忧。把握当下机遇，定能心想事成。",
+                ballColor: "radial-gradient(circle at 30% 30%, #ffd700, #ffb90f, #e6ac00)",
+                ballShadow: "0 0 50px rgba(255, 215, 0, 0.8), inset 0 0 40px rgba(255, 215, 0, 0.6), 0 0 80px rgba(255, 185, 15, 0.8)"
+            },
+            {
+                level: "上签",
+                className: "upper-sign",
+                probability: 15,
+                stars: "⭐⭐⭐⭐⭐",
+                content: "云开见日，否极泰来，虽有小阻，终得圆满。",
+                explain: "前期的努力即将得到回报，虽有小波折但无伤大雅，保持平常心，积极面对，一切都会朝着好的方向发展。",
+                ballColor: "radial-gradient(circle at 30% 30%, #ff69b4, #ff1493, #c71585)",
+                ballShadow: "0 0 50px rgba(255, 105, 180, 0.8), inset 0 0 40px rgba(255, 20, 147, 0.6), 0 0 80px rgba(199, 21, 133, 0.8)"
+            },
+            {
+                level: "中上签",
+                className: "middle-upper",
+                probability: 25,
+                stars: "⭐⭐⭐⭐",
+                content: "稳步前行，顺其自然，凡事不可强求，静待时机。",
+                explain: "运势平稳，无大喜大悲，适合稳扎稳打，不宜冒进。做好分内之事，时机成熟自有收获，感情上顺其自然即可。",
+                ballColor: "radial-gradient(circle at 30% 30%, #c99eff, #b16ef5, #9d50bb)",
+                ballShadow: "0 0 50px rgba(201, 158, 255, 0.8), inset 0 0 40px rgba(177, 110, 245, 0.6), 0 0 80px rgba(157, 80, 187, 0.8)"
+            },
+            {
+                level: "中签",
+                className: "middle-sign",
+                probability: 25,
+                stars: "⭐⭐⭐",
+                content: "福祸相依，取舍之间，三思而后行，守中则安。",
+                explain: "有得有失，需谨慎决策，切勿冲动行事。在选择面前保持理性，不贪多求全，守住本心即可平安无事。",
+                ballColor: "radial-gradient(circle at 30% 30%, #9370db, #8a2be2, #6a29a8)",
+                ballShadow: "0 0 50px rgba(147, 112, 219, 0.8), inset 0 0 40px rgba(138, 43, 226, 0.6), 0 0 80px rgba(106, 41, 168, 0.8)"
+            },
+            {
+                level: "下签",
+                className: "lower-sign",
+                probability: 17,
+                stars: "⭐⭐",
+                content: "乌云蔽日，小有不顺，宜守不宜攻，静待转机。",
+                explain: "近期运势稍差，易遇小麻烦，建议以守为主，避免重大决策，低调行事，多行善事可化解不利局面。",
+                ballColor: "radial-gradient(circle at 30% 30%, #8a2be2, #483d8b, #191970)",
+                ballShadow: "0 0 50px rgba(138, 43, 226, 0.8), inset 0 0 40px rgba(72, 61, 139, 0.6), 0 0 80px rgba(25, 25, 112, 0.8)"
+            },
+            {
+                level: "下下签",
+                className: "bottom-sign",
+                probability: 8,
+                stars: "⭐",
+                content: "时运不济，百事不宜，谨言慎行，避祸求安。",
+                explain: "此签主大凶，近期易犯小人，事业财运皆有阻滞，感情易生矛盾。凡事小心谨慎，避免与人争执，多静少动可保平安。",
+                ballColor: "radial-gradient(circle at 30% 30%, #cccccc, #999999, #666666)",
+                ballShadow: "0 0 50px rgba(204, 204, 204, 0.5), inset 0 0 40px rgba(153, 153, 153, 0.3), 0 0 80px rgba(102, 102, 102, 0.5)"
+            }
+        ];
+
+        // ========== 按概率抽签核心函数 ==========
+        function getRandomSign() {
+            const totalProbability = signData.reduce((sum, sign) => sum + sign.probability, 0);
+            const randomNum = Math.random() * totalProbability;
+            let cumulativeProbability = 0;
+            for (const sign of signData) {
+                cumulativeProbability += sign.probability;
+                if (randomNum <= cumulativeProbability) return sign;
+            }
+            return signData[signData.length - 1];
+        }
+
+        // ========== 灵气粒子生成 ==========
+        function createParticles() {
+            const particleCount = 50;
+            const body = document.body;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                const size = Math.random() * 5 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}vw`;
+                particle.style.animationDelay = `${Math.random() * 8}s`;
+                particle.style.animationDuration = `${Math.random() * 10 + 5}s`;
+                body.appendChild(particle);
+            }
+        }
+
+        // ========== 抽签点击事件 ==========
+        function drawSign() {
+            if (drawCount <= 0) return;
+            drawCount--;
+            localStorage.setItem('drawCount', drawCount);
+            document.getElementById('count').textContent = drawCount;
+
+            const crystalBall = document.getElementById('crystalBall');
+            crystalBall.style.transform = 'scale(1.05)';
+            crystalBall.querySelector('.ball-text').textContent = '正在抽取...';
+
+            setTimeout(() => {
+                const selectedSign = getRandomSign();
+                crystalBall.style.background = selectedSign.ballColor;
+                crystalBall.style.boxShadow = selectedSign.ballShadow;
+                document.getElementById('signLevel').className = `sign-level ${selectedSign.className}`;
+                document.getElementById('signLevel').textContent = selectedSign.level;
+                document.getElementById('signStars').textContent = selectedSign.stars;
+                document.getElementById('signContent').textContent = selectedSign.content;
+                document.getElementById('signExplain').textContent = selectedSign.explain;
+                document.getElementById('result').style.display = 'block';
+                crystalBall.style.transform = 'scale(1)';
+                crystalBall.querySelector('.ball-text').textContent = '点击水晶球抽签';
+
+                if (drawCount <= 0) {
+                    crystalBall.classList.add('disabled');
+                    crystalBall.querySelector('.ball-text').textContent = '今日次数已用完';
+                    document.getElementById('resetBtn').style.display = 'block';
+                }
+            }, 1500);
+        }
+
+        // ========== 重置抽签次数 ==========
+        function resetDrawCount() {
+            drawCount = 3;
+            localStorage.setItem('drawCount', 3);
+            document.getElementById('count').textContent = drawCount;
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('resetBtn').style.display = 'none';
+            const crystalBall = document.getElementById('crystalBall');
+            crystalBall.classList.remove('disabled');
+            crystalBall.querySelector('.ball-text').textContent = '点击水晶球抽签';
+            crystalBall.style.background = 'radial-gradient(circle at 30% 30%, #9d50bb, #6a29a8)';
+            crystalBall.style.boxShadow = "0 0 50px rgba(255, 255, 255, 0.5), inset 0 0 40px rgba(255, 215, 0, 0.3), 0 0 80px rgba(138, 43, 226, 0.8)";
+        }
+
+        // ========== 页面初始化 ==========
+        window.onload = function() {
+            createParticles();
+            document.getElementById('crystalBall').addEventListener('click', drawSign);
+            document.getElementById('resetBtn').addEventListener('click', resetDrawCount);
+            if (drawCount <= 0) {
+                const crystalBall = document.getElementById('crystalBall');
+                crystalBall.classList.add('disabled');
+                crystalBall.querySelector('.ball-text').textContent = '今日次数已用完';
+                document.getElementById('resetBtn').style.display = 'block';
+            }
+        };
+    </script>
+</body>
+</html>
